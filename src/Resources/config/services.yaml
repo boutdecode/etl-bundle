@@ -19,6 +19,9 @@ services:
     BoutDeCode\ETLBundle\Run\Application\:
         resource: '../../Run/Application/'
 
+    BoutDeCode\ETLBundle\CQS\Infrastructure\:
+        resource: '../../CQS/Infrastructure/'
+
     BoutDeCode\ETLBundle\Statistics\Infrastructure\:
         resource: '../../Statistics/Infrastructure/'
         exclude: '../../Statistics/Infrastructure/Persistence/ORM/Entity/'
@@ -30,6 +33,52 @@ services:
     # The implementations of the etl-core interfaces are aliased with #[AsAlias] on each class.
     # Not left to the core: its alias compiler pass skips them, since the core registers every
     # interface of its namespace as an abstract definition.
+
+    # -------------------------------------------------------------------------
+    # etl-core adapters (Messenger, Scheduler, logging). They are defined here, after the
+    # prototypes above, so that their arguments always override the prototype definitions.
+    # The parameters come from the boutdecode_etl_core extension.
+    # -------------------------------------------------------------------------
+    BoutDeCode\ETLBundle\Run\Infrastructure\Scheduler\Messenger\PurgeOldPipelinesHandler:
+        arguments:
+            $purgeEnabled: '%boutdecode_etl_core.purge.enabled%'
+            $purgeRetentionDays: '%boutdecode_etl_core.purge.retention_days%'
+
+    BoutDeCode\ETLBundle\Run\Infrastructure\Scheduler\ETLScheduler:
+        arguments:
+            $purgeCronExpression: '%boutdecode_etl_core.purge.cron_expression%'
+
+    BoutDeCode\ETLBundle\Run\Infrastructure\Instrumentation\Logger:
+        arguments:
+            $verbosity: '%boutdecode_etl_core.logging.verbosity%'
+
+    BoutDeCode\ETLBundle\CQS\Infrastructure\Instrumentation\Logger:
+        arguments:
+            $verbosity: '%boutdecode_etl_core.logging.verbosity%'
+
+    BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerCommandBus:
+        arguments:
+            $commandBus: '@boutdecode_etl_core.command.bus'
+
+    BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerQueryBus:
+        arguments:
+            $queryBus: '@boutdecode_etl_core.query.bus'
+
+    BoutDeCode\ETLCoreBundle\CQS\Application\Operation\Command\CommandBus:
+        alias: BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerCommandBus
+        public: true
+
+    BoutDeCode\ETLCoreBundle\CQS\Application\Operation\Query\QueryBus:
+        alias: BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerQueryBus
+        public: true
+
+    # The core prototype and the adapters are in different namespaces, so Symfony cannot
+    # alias these interfaces on its own.
+    BoutDeCode\ETLCoreBundle\CQS\Application\Instrumentation\Logger:
+        alias: BoutDeCode\ETLBundle\CQS\Infrastructure\Instrumentation\Logger
+
+    BoutDeCode\ETLCoreBundle\Run\Domain\Instrumentation\Logger:
+        alias: BoutDeCode\ETLBundle\Run\Infrastructure\Instrumentation\Logger
 
     # Required by this bundle's ConsoleCommandExecutorStep, which autowires the console application,
     # a service Symfony does not register on its own. Applications may override this definition.
