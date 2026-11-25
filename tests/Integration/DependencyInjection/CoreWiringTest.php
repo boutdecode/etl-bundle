@@ -9,10 +9,14 @@ use BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerCommandBus;
 use BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerQueryBus;
 use BoutDeCode\ETLBundle\Run\Infrastructure\Instrumentation\Logger as RunLogger;
 use BoutDeCode\ETLBundle\Run\Infrastructure\Scheduler\ETLScheduler;
+use BoutDeCode\ETLBundle\Run\Infrastructure\Workflow\PipelineStateMachine;
 use BoutDeCode\ETLCoreBundle\CQS\Application\Instrumentation\Logger as CqsLoggerInterface;
 use BoutDeCode\ETLCoreBundle\CQS\Application\Operation\Command\CommandBus;
 use BoutDeCode\ETLCoreBundle\CQS\Application\Operation\Query\QueryBus;
+use BoutDeCode\ETLCoreBundle\Notifications\Domain\Resolver\NotificationProviderResolver;
 use BoutDeCode\ETLCoreBundle\Run\Domain\Instrumentation\Logger as RunLoggerInterface;
+use BoutDeCode\ETLCoreBundle\Run\Domain\Workflow\PipelineWorkflow;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -51,5 +55,27 @@ final class CoreWiringTest extends KernelTestCase
 
         self::assertInstanceOf(ETLScheduler::class, $scheduler);
         self::assertCount(3, $scheduler->getSchedule()->getRecurringMessages());
+    }
+
+    public function testPipelineWorkflowIsAliasedToTheStateMachine(): void
+    {
+        self::assertInstanceOf(PipelineStateMachine::class, self::getContainer()->get(PipelineWorkflow::class));
+    }
+
+    public function testEmailNotificationProviderIsResolvable(): void
+    {
+        $resolver = self::getContainer()->get(NotificationProviderResolver::class);
+
+        self::assertInstanceOf(NotificationProviderResolver::class, $resolver);
+        $provider = $resolver->resolve('email');
+        self::assertNotNull($provider);
+        self::assertSame('email', $provider->getCode());
+    }
+
+    public function testExecuteWorkflowCommandIsRegistered(): void
+    {
+        $application = new Application(self::$kernel ?? self::bootKernel());
+
+        self::assertTrue($application->has('etl:workflow:execute'));
     }
 }

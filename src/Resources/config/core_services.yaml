@@ -85,12 +85,6 @@ services:
         arguments:
             $providers: !tagged_iterator 'boutdecode_etl_core.notification_provider'
 
-    BoutDeCode\ETLCoreBundle\Notifications\Infrastructure\Provider\EmailNotificationProvider:
-        arguments:
-            $from: '%boutdecode_etl_core.notifications.email.from%'
-            $to: '%boutdecode_etl_core.notifications.email.to%'
-            $subjectPrefix: '%boutdecode_etl_core.notifications.email.subject_prefix%'
-
     # -------------------------------------------------------------------------
     # Interface aliases
     # -------------------------------------------------------------------------

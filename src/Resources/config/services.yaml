@@ -22,6 +22,9 @@ services:
     BoutDeCode\ETLBundle\CQS\Infrastructure\:
         resource: '../../CQS/Infrastructure/'
 
+    BoutDeCode\ETLBundle\Notifications\Infrastructure\:
+        resource: '../../Notifications/Infrastructure/'
+
     BoutDeCode\ETLBundle\Statistics\Infrastructure\:
         resource: '../../Statistics/Infrastructure/'
         exclude: '../../Statistics/Infrastructure/Persistence/ORM/Entity/'
@@ -72,6 +75,12 @@ services:
         alias: BoutDeCode\ETLBundle\CQS\Infrastructure\Messenger\MessengerQueryBus
         public: true
 
+    BoutDeCode\ETLBundle\Notifications\Infrastructure\Provider\EmailNotificationProvider:
+        arguments:
+            $from: '%boutdecode_etl_core.notifications.email.from%'
+            $to: '%boutdecode_etl_core.notifications.email.to%'
+            $subjectPrefix: '%boutdecode_etl_core.notifications.email.subject_prefix%'
+
     # The core prototype and the adapters are in different namespaces, so Symfony cannot
     # alias these interfaces on its own.
     BoutDeCode\ETLCoreBundle\CQS\Application\Instrumentation\Logger:
@@ -79,6 +88,9 @@ services:
 
     BoutDeCode\ETLCoreBundle\Run\Domain\Instrumentation\Logger:
         alias: BoutDeCode\ETLBundle\Run\Infrastructure\Instrumentation\Logger
+
+    BoutDeCode\ETLCoreBundle\Run\Domain\Workflow\PipelineWorkflow:
+        alias: BoutDeCode\ETLBundle\Run\Infrastructure\Workflow\PipelineStateMachine
 
     # Required by this bundle's ConsoleCommandExecutorStep, which autowires the console application,
     # a service Symfony does not register on its own. Applications may override this definition.
