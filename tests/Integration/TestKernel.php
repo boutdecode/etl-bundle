@@ -6,7 +6,6 @@ namespace BoutDeCode\ETLBundle\Tests\Integration;
 
 use ApiPlatform\Symfony\Bundle\ApiPlatformBundle;
 use BoutDeCode\ETLBundle\BoutDeCodeETLBundle;
-use BoutDeCode\ETLCoreBundle\BoutDeCodeETLCoreBundle;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -24,7 +23,6 @@ final class TestKernel extends Kernel
         yield new FrameworkBundle();
         yield new DoctrineBundle();
         yield new ApiPlatformBundle();
-        yield new BoutDeCodeETLCoreBundle();
         yield new BoutDeCodeETLBundle();
     }
 
@@ -45,7 +43,7 @@ final class TestKernel extends Kernel
 
     protected function configureContainer(ContainerBuilder $container, LoaderInterface $loader): void
     {
-        $loader->load($this->getProjectDir() . '/vendor/boutdecode/etl-core-bundle/src/Resources/config/config.yaml');
+        $loader->load($this->getProjectDir() . '/src/Resources/config/config.yaml');
 
         $container->loadFromExtension('framework', [
             'secret' => 'test',
