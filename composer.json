@@ -1,42 +1,67 @@
 {
     "name": "boutdecode/etl-bundle",
-    "description": "Symfony Bundle providing Doctrine persistence and a REST API on top of boutdecode/etl-core-bundle.",
+    "description": "Symfony Bundle wiring boutdecode/etl-core-bundle (Messenger, Workflow, Scheduler, Console, Mailer), with optional Doctrine persistence and REST API.",
     "type": "symfony-bundle",
     "license": "MIT",
     "minimum-stability": "dev",
     "prefer-stable": true,
-    "keywords": ["symfony", "bundle", "etl", "doctrine", "api"],
+    "keywords": [
+        "symfony",
+        "bundle",
+        "etl",
+        "messenger",
+        "workflow",
+        "doctrine",
+        "api"
+    ],
     "require": {
-        "php": ">=8.2",
-        "api-platform/doctrine-orm": "^4.1",
-        "api-platform/symfony": "^4.1",
-        "boutdecode/etl-core-bundle": "^0.16",
-        "doctrine/doctrine-bundle": "^2.13",
-        "doctrine/orm": "^3.6",
+        "php": ">=8.3",
+        "boutdecode/etl-core-bundle": "^2.0",
         "dragonmantank/cron-expression": "^3.6",
+        "symfony/config": "^6.4 || ^7.0",
         "symfony/console": "^6.4 || ^7.0",
+        "symfony/dependency-injection": "^6.4 || ^7.0",
         "symfony/framework-bundle": "^6.4 || ^7.0",
-        "symfony/property-access": "^6.4 || ^7.0",
-        "symfony/property-info": "^6.4 || ^7.0",
+        "symfony/http-kernel": "^6.4 || ^7.0",
+        "symfony/mailer": "^6.4 || ^7.0",
+        "symfony/messenger": "^6.4 || ^7.0",
+        "symfony/scheduler": "^6.4 || ^7.0",
         "symfony/serializer": "^6.4 || ^7.0",
-        "symfony/uid": "^6.4 || ^7.0",
-        "symfony/validator": "^6.4 || ^7.0",
+        "symfony/workflow": "^6.4 || ^7.0",
+        "symfony/yaml": "^6.4 || ^7.0",
         "webmozart/assert": "^1.11"
     },
     "require-dev": {
+        "api-platform/doctrine-orm": "^4.1",
+        "api-platform/symfony": "^4.1",
+        "doctrine/doctrine-bundle": "^2.13",
+        "doctrine/orm": "^3.6",
         "phpstan/extension-installer": "^1.4",
         "phpstan/phpstan": "^2.1",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
         "phpunit/phpunit": "^11.0",
         "symfony/browser-kit": "^6.4 || ^7.0",
-        "symfony/yaml": "^6.4 || ^7.0",
+        "symfony/property-access": "^6.4 || ^7.0",
+        "symfony/property-info": "^6.4 || ^7.0",
+        "symfony/uid": "^6.4 || ^7.0",
+        "symfony/validator": "^6.4 || ^7.0",
         "symplify/easy-coding-standard": "^13.0"
     },
     "conflict": {
+        "symfony/config": ">=8.0",
+        "symfony/console": ">=8.0",
+        "symfony/dependency-injection": ">=8.0",
         "symfony/framework-bundle": ">=8.0",
+        "symfony/http-kernel": ">=8.0",
+        "symfony/mailer": ">=8.0",
+        "symfony/messenger": ">=8.0",
+        "symfony/scheduler": ">=8.0",
+        "symfony/serializer": ">=8.0",
         "symfony/uid": ">=8.0",
-        "symfony/validator": ">=8.0"
+        "symfony/validator": ">=8.0",
+        "symfony/workflow": ">=8.0",
+        "symfony/yaml": ">=8.0"
     },
     "config": {
         "allow-plugins": {
@@ -55,11 +80,29 @@
         }
     },
     "scripts": {
-        "ecs": ["ecs check"],
-        "ecs:fix": ["ecs check --fix"],
-        "phpstan": ["phpstan analyse --no-progress"],
-        "test:unit": ["phpunit --testsuite Unit"],
-        "test:integration": ["rm -rf var/cache", "phpunit --testsuite Integration"],
-        "test": ["@test:unit", "@test:integration"]
+        "ecs": [
+            "ecs check"
+        ],
+        "ecs:fix": [
+            "ecs check --fix"
+        ],
+        "phpstan": [
+            "phpstan analyse --no-progress"
+        ],
+        "test:unit": [
+            "phpunit --testsuite Unit"
+        ],
+        "test:integration": [
+            "rm -rf var/cache",
+            "phpunit --testsuite Integration"
+        ],
+        "test": [
+            "@test:unit",
+            "@test:integration"
+        ]
+    },
+    "suggest": {
+        "doctrine/doctrine-bundle": "Enables the Doctrine ORM persistence (entities, repositories, factories). Requires doctrine/orm, symfony/uid and symfony/property-access.",
+        "api-platform/symfony": "Enables the REST API. Requires the Doctrine persistence, api-platform/doctrine-orm, symfony/validator and symfony/property-info."
     }
 }

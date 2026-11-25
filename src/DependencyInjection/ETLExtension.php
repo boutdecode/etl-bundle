@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace BoutDeCode\ETLBundle\DependencyInjection;
 
+use ApiPlatform\Symfony\Bundle\ApiPlatformBundle;
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -19,10 +22,9 @@ final class ETLExtension extends Extension implements PrependExtensionInterface
 
     public function prepend(ContainerBuilder $container): void
     {
-        /** @var array{api: array{enabled: bool}} $config */
-        $config = $this->processConfiguration(new Configuration(), $container->getExtensionConfig($this->getAlias()));
+        $features = $this->resolveFeatures($container->getExtensionConfig($this->getAlias()));
 
-        if ($config['api']['enabled'] && $container->hasExtension('api_platform')) {
+        if ($features['api'] && $container->hasExtension('api_platform')) {
             $container->prependExtensionConfig('api_platform', [
                 'mapping' => [
                     'paths' => [
@@ -35,7 +37,7 @@ final class ETLExtension extends Extension implements PrependExtensionInterface
             ]);
         }
 
-        if (! $container->hasExtension('doctrine')) {
+        if (! $features['doctrine'] || ! $container->hasExtension('doctrine')) {
             return;
         }
 
@@ -62,18 +64,57 @@ final class ETLExtension extends Extension implements PrependExtensionInterface
      */
     public function load(array $configs, ContainerBuilder $container): void
     {
-        /** @var array{api: array{enabled: bool}} $config */
-        $config = $this->processConfiguration(new Configuration(), $configs);
+        $features = $this->resolveFeatures($configs);
 
-        $container->setParameter('boutdecode_etl.api.enabled', $config['api']['enabled']);
+        $container->setParameter('boutdecode_etl.doctrine.enabled', $features['doctrine']);
+        $container->setParameter('boutdecode_etl.api.enabled', $features['api']);
 
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.yaml');
 
-        if ($config['api']['enabled']) {
+        if ($features['doctrine']) {
+            $loader->load('persistence.yaml');
+        }
+
+        if ($features['api']) {
             $loader->load('api.yaml');
         } else {
             $loader->load('api_disabled.yaml');
         }
+    }
+
+    /**
+     * Resolves the optional features: an explicit value wins, otherwise a feature is enabled
+     * when the packages it needs are installed.
+     *
+     * @param array<array<string, mixed>> $configs
+     *
+     * @return array{doctrine: bool, api: bool}
+     */
+    private function resolveFeatures(array $configs): array
+    {
+        /** @var array{doctrine: array{enabled: bool|null}, api: array{enabled: bool|null}} $config */
+        $config = $this->processConfiguration(new Configuration(), $configs);
+
+        $doctrine = $config['doctrine']['enabled'] ?? class_exists(DoctrineBundle::class);
+
+        if ($doctrine && ! class_exists(DoctrineBundle::class)) {
+            throw new InvalidConfigurationException('"boutdecode_etl.doctrine.enabled" requires doctrine/doctrine-bundle. Run "composer require doctrine/doctrine-bundle doctrine/orm".');
+        }
+
+        $api = $config['api']['enabled'] ?? ($doctrine && class_exists(ApiPlatformBundle::class));
+
+        if ($api && ! $doctrine) {
+            throw new InvalidConfigurationException('"boutdecode_etl.api.enabled" requires the Doctrine persistence ("boutdecode_etl.doctrine.enabled").');
+        }
+
+        if ($api && ! class_exists(ApiPlatformBundle::class)) {
+            throw new InvalidConfigurationException('"boutdecode_etl.api.enabled" requires api-platform/symfony. Run "composer require api-platform/symfony api-platform/doctrine-orm".');
+        }
+
+        return [
+            'doctrine' => $doctrine,
+            'api' => $api,
+        ];
     }
 }

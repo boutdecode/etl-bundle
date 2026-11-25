@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is a Symfony **bundle**, not an application: there is no `bin/console`, `.env` or `public/`. It adds Doctrine persistence and a REST API on top of `boutdecode/etl-core-bundle` (sibling repository `../ETL-core`).
+This is a Symfony **bundle**, not an application: there is no `bin/console`, `.env` or `public/`. It wires the framework-agnostic `boutdecode/etl-core-bundle` (sibling repository `../ETL-core`) into Symfony (Messenger, Scheduler, Workflow, Console, Mailer; extension `boutdecode_etl_core`) and adds optional Doctrine persistence and a REST API (`boutdecode_etl.doctrine.enabled` / `api.enabled`, `persistence.yaml` / `api.yaml`). Doctrine and API Platform are `require-dev` + `suggest`: code outside `Persistence/` and `Api/` must not import them.
 
 ## Layout
 

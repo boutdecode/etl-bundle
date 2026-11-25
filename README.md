@@ -1,10 +1,10 @@
 # ETLBundle
 
-A Symfony Bundle that plugs **Doctrine persistence** and a **REST API** into [ETLCoreBundle](https://github.com/boutdecode/etl-core).
+A Symfony Bundle that wires [`boutdecode/etl-core-bundle`](https://github.com/boutdecode/etl-core) into a Symfony application, with optional **Doctrine persistence** and **REST API**.
 
-`boutdecode/etl-core-bundle` is the pipeline engine (workflows, pipelines, steps, Messenger buses, scheduler) but ships no storage: the application has to provide the entities, repositories and factories. This bundle provides them, so a project only needs to write its own steps.
+`boutdecode/etl-core-bundle` is a framework-agnostic pipeline engine (workflows, pipelines, steps, middleware, CQS contracts). This bundle provides the Symfony side: the Messenger buses, the scheduler, the Workflow state machine, the `etl:workflow:execute` command, the email notifications and the `boutdecode_etl_core` configuration. With Doctrine installed it also provides the entities, repositories and factories, so a project only needs to write its own steps. Without Doctrine, the application provides its own persistence by implementing the core's `Persister` / `Provider` / `Factory` interfaces.
 
-[![PHP Version](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4-blue)](https://php.net/)
+[![PHP Version](https://img.shields.io/badge/PHP-8.3%20%7C%208.4%20%7C%208.5-blue)](https://php.net/)
 [![Symfony](https://img.shields.io/badge/Symfony-6.4%20%7C%207.x-green)](https://symfony.com/)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
@@ -26,11 +26,11 @@ The core's compiler pass only aliases interfaces the application implements; thi
 
 | Dependency | Version |
 |---|---|
-| PHP | `>= 8.2` |
+| PHP | `>= 8.3` |
 | Symfony | `^6.4 \|\| ^7.0` |
-| Doctrine ORM / DoctrineBundle | `^3.6` / `^2.13` |
-| API Platform | `^4.1` |
-| `boutdecode/etl-core-bundle` | `^0.14` |
+| `boutdecode/etl-core-bundle` | `^2.0` |
+| Doctrine ORM / DoctrineBundle (optional) | `^3.6` / `^2.13` |
+| API Platform (optional) | `^4.1` |
 
 ## Installation
 
@@ -38,13 +38,12 @@ The core's compiler pass only aliases interfaces the application implements; thi
 composer require boutdecode/etl-bundle
 ```
 
-Without Symfony Flex, register both bundles and import the core configuration:
+Without Symfony Flex, register the bundle and import the Messenger and Workflow configuration:
 
 ```php
 // config/bundles.php
 return [
     // ...
-    BoutDeCode\ETLCoreBundle\BoutDeCodeETLCoreBundle::class => ['all' => true],
     BoutDeCode\ETLBundle\BoutDeCodeETLBundle::class => ['all' => true],
 ];
 ```
@@ -52,7 +51,7 @@ return [
 ```yaml
 # config/packages/boutdecode_etl.yaml
 imports:
-    - { resource: "@BoutDeCodeETLCoreBundle/Resources/config/config.yaml" }
+    - { resource: "@BoutDeCodeETLBundle/Resources/config/config.yaml" }
 ```
 
 ### What the application must still configure
@@ -112,11 +111,15 @@ Everything else (pagination, error format, OpenAPI docs, CORS) is standard API P
 
 ```yaml
 boutdecode_etl:
+    doctrine:
+        enabled: ~   # default: true when DoctrineBundle is installed — false to provide your own persistence
     api:
-        enabled: true   # default: true — set to false to not expose the entities as API resources
+        enabled: ~   # default: true when API Platform and the Doctrine persistence are available
 ```
 
-With `enabled: false` the bundle's resources are hidden from API Platform (no route, no OpenAPI entry) and its state processors are not registered; the entities, repositories and factories keep working. This is done by filtering the resource list rather than through the mapping, because API Platform may discover resources on its own (it scans the `Entity` directory of every registered bundle), independently of the mapping paths this bundle prepends.
+- `doctrine.enabled: false` skips the entities, repositories and factories. The application must then implement the core's `Persister` / `Provider` / `Factory` interfaces (each one aliased to a single service). The Doctrine and API Platform packages are only required when these features are used (`composer require doctrine/doctrine-bundle doctrine/orm`, `composer require api-platform/symfony api-platform/doctrine-orm`).
+- `api.enabled: true` requires the Doctrine persistence. With `api.enabled: false` the bundle's resources are hidden from API Platform (no route, no OpenAPI entry) and its state processors are not registered; the entities, repositories and factories keep working. This is done by filtering the resource list rather than through the mapping, because API Platform may discover resources on its own (it scans the `Entity` directory of every registered bundle), independently of the mapping paths this bundle prepends.
+- The `boutdecode_etl_core` key (notifications, purge, statistics, logging) is unchanged from the core's former bundle.
 
 The bundle does not secure the API. Protect the prefix with your own `access_control` rules or a firewall:
 

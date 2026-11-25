@@ -4,17 +4,13 @@ services:
         autoconfigure: true
         public: false
 
-    # Doctrine repositories, factories and the scheduler implement the Persister / Provider /
-    # Factory / ExpressionScheduler interfaces of etl-core. Symfony aliases each interface to its
-    # single implementation in these namespaces. Entities, API payloads, resources and state classes
-    # are registered separately (or not at all).
-    BoutDeCode\ETLBundle\Core\Infrastructure\:
-        resource: '../../Core/Infrastructure/'
-        exclude: '../../Core/Infrastructure/{Api,Persistence/ORM/Entity}/'
-
+    # Adapters wiring the etl-core contracts to Symfony (Messenger, Scheduler, Workflow, Console, ...).
+    # They only rely on the etl-core interfaces: the persistence is provided either by this bundle
+    # (see persistence.yaml, when the Doctrine persistence is enabled) or by the application.
+    # The Api and Persistence directories are registered by api.yaml and persistence.yaml.
     BoutDeCode\ETLBundle\Run\Infrastructure\:
         resource: '../../Run/Infrastructure/'
-        exclude: '../../Run/Infrastructure/{Api,Persistence/ORM/Entity}/'
+        exclude: '../../Run/Infrastructure/{Api,Persistence}/'
 
     BoutDeCode\ETLBundle\Run\Application\:
         resource: '../../Run/Application/'
@@ -24,10 +20,6 @@ services:
 
     BoutDeCode\ETLBundle\Notifications\Infrastructure\:
         resource: '../../Notifications/Infrastructure/'
-
-    BoutDeCode\ETLBundle\Statistics\Infrastructure\:
-        resource: '../../Statistics/Infrastructure/'
-        exclude: '../../Statistics/Infrastructure/Persistence/ORM/Entity/'
 
     # Executable steps provided by this bundle. The core tags them (boutdecode_etl_core.executable_step).
     BoutDeCode\ETLBundle\ETL\Infrastructure\Step\:
