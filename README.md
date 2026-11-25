@@ -119,7 +119,7 @@ boutdecode_etl:
 
 - `doctrine.enabled: false` skips the entities, repositories and factories. The application must then implement the core's `Persister` / `Provider` / `Factory` interfaces (each one aliased to a single service). The Doctrine and API Platform packages are only required when these features are used (`composer require doctrine/doctrine-bundle doctrine/orm`, `composer require api-platform/symfony api-platform/doctrine-orm`).
 - `api.enabled: true` requires the Doctrine persistence. With `api.enabled: false` the bundle's resources are hidden from API Platform (no route, no OpenAPI entry) and its state processors are not registered; the entities, repositories and factories keep working. This is done by filtering the resource list rather than through the mapping, because API Platform may discover resources on its own (it scans the `Entity` directory of every registered bundle), independently of the mapping paths this bundle prepends.
-- The `boutdecode_etl_core` key (notifications, purge, statistics, logging) is unchanged from the core's former bundle.
+- The `boutdecode_etl_core` key (notifications, purge, statistics, logging) is unchanged from the core's former bundle; see [Core configuration](#core-configuration-boutdecode_etl_core).
 
 The bundle does not secure the API. Protect the prefix with your own `access_control` rules or a firewall:
 
@@ -128,6 +128,87 @@ security:
     access_control:
         - { path: ^/etl, roles: ROLE_ETL_ADMIN }
 ```
+
+## Core configuration (`boutdecode_etl_core`)
+
+No configuration is required to get started. The keys below tune the core engine:
+
+```yaml
+# config/packages/boutdecode_etl_core.yaml
+boutdecode_etl_core:
+    notifications:
+        email:
+            from: 'noreply@example.com'  # default: 'noreply@example.com'
+            to: []                       # default: [] (no email sent)
+            subject_prefix: '[ETL]'      # default: '[ETL]'
+    purge:
+        enabled: false             # default: false — purge scheduler is opt-in
+        retention_days: 30         # default: 30 — minimum: 1
+        cron_expression: '0 3 * * *'  # default: '0 3 * * *' — validated at container-compile time
+    statistics:
+        enabled: true              # default: true — false stops recording workflow statistics
+    logging:
+        level: info                # default: info — none | error | warning | info | debug
+```
+
+### Logging verbosity
+
+| Level | Behaviour |
+|---|---|
+| `none` | Nothing is logged. |
+| `error` / `warning` | Failures only. |
+| `info` (default) | Lifecycle messages with a **summary** of the context (pipeline, step, errors) — no input/result payloads; bus logs contain the command/query name only. |
+| `debug` | Full normalized `Context`, full command/response payloads and exception stack traces (very verbose). |
+
+### Fixed identifiers
+
+| Constant | Value |
+|---|---|
+| Command bus | `boutdecode_etl_core.command.bus` |
+| Query bus | `boutdecode_etl_core.query.bus` |
+| Executable step tag | `boutdecode_etl_core.executable_step` |
+| Notification provider tag | `boutdecode_etl_core.notification_provider` |
+| Step middleware tag | `boutdecode_etl_core.step_middleware` |
+| Pipeline middleware tag | `boutdecode_etl_core.pipeline_middleware` |
+
+### Registering steps, providers and middleware
+
+Classes implementing `ExecutableStep` are tagged `boutdecode_etl_core.executable_step` automatically when autowired and autoconfigured, and classes marked `#[AsNotificationProvider]` get the `boutdecode_etl_core.notification_provider` tag. Explicit registration, if ever needed:
+
+```yaml
+App\ETL\Step\MyCsvExtractorStep:
+    tags:
+        - { name: boutdecode_etl_core.executable_step }
+```
+
+Custom middleware takes a tag and a priority (higher runs first):
+
+```yaml
+App\Middleware\AuditPipelineMiddleware:
+    tags:
+        - { name: boutdecode_etl_core.pipeline_middleware, priority: 50 }   # or boutdecode_etl_core.step_middleware
+```
+
+Built-in priorities: pipeline — `PipelineStart` 100, `PipelineFailure` 1, `PipelineProcess` 0, `PipelineHistory` -50, `PipelineStatistic` -60, `Notification` -70, `PipelineSuccess` -100; step — `StepStart` 100, `StepFailure` 1, `StepProcess` 0, `StepHistory` -50, `StepSuccess` -100.
+
+`ExecuteWorkflowCommand` is routed to the `async` Messenger transport; only a `scheduled` pipeline is executed (the API's `execute` endpoint sets that status).
+
+### Purging old pipelines
+
+With `purge.enabled: true`, a scheduled job (`PurgeOldPipelines`, in `ETLScheduler`, on the `scheduler_etl` transport) deletes `completed` / `failed` pipelines whose `finishedAt` is older than `retention_days`, with their `PipelineHistory` and `StepHistory`. Workflow statistics are left untouched. `cron_expression` takes standard 5-field cron syntax. With the Doctrine persistence the required delete methods are provided; with your own persistence, implement `PipelineProvider::findPurgeablePipelines()` and the `delete()` methods of `PipelinePersister`, `PipelineHistoryPersister` and `StepHistoryPersister`.
+
+### Email notifications
+
+`EmailNotificationProvider` (code `email`) sends an HTML mail through Symfony Mailer when a workflow opted in to notifications. Sender and recipients are global (`notifications.email.*`); an empty `to` skips sending silently. Custom providers: implement `NotificationProvider` with `#[AsNotificationProvider(code: '...')]`.
+
+### Console command
+
+```bash
+bin/console etl:workflow:execute my-workflow-code
+bin/console etl:workflow:execute --file workflow.yaml --input '{"foo": "bar"}'
+```
+
+Pass either a workflow code or `--file` (YAML or JSON, keys of `InMemoryWorkflow::fromArray()`), not both. The pipeline is created through your `PipelineFactory` and run synchronously; a workflow loaded from a file is not persisted. The command fails when the pipeline is not executable or a step reports an error.
 
 ## REST API
 
