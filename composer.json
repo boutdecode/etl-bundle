@@ -8,10 +8,10 @@
     "keywords": ["symfony", "bundle", "etl", "doctrine", "api"],
     "require": {
         "php": ">=8.2",
-        "api-platform/doctrine-orm": "^4.1",
-        "api-platform/symfony": "^4.1",
+        "api-platform/doctrine-orm": "^4.1 || ^5.0",
+        "api-platform/symfony": "^4.1 || ^5.0",
         "boutdecode/etl-core-bundle": "^0.16",
-        "doctrine/doctrine-bundle": "^2.13",
+        "doctrine/doctrine-bundle": "^2.13 || ^3.0",
         "doctrine/orm": "^3.6",
         "dragonmantank/cron-expression": "^3.6",
         "symfony/console": "^6.4 || ^7.0",
