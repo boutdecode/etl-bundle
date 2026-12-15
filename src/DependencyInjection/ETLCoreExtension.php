@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace BoutDeCode\ETLBundle\DependencyInjection;
 
 use BoutDeCode\ETLCoreBundle\Core\Domain\Enum\LogVerbosity;
+use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -45,6 +46,17 @@ final class ETLCoreExtension extends Extension
     public function getAlias(): string
     {
         return 'boutdecode_etl_core';
+    }
+
+    /**
+     * Without this, Symfony guesses the `Configuration` class sitting next to the extension, which is the
+     * one of the `boutdecode_etl` key, and rejects every `boutdecode_etl_core` option as unrecognized.
+     *
+     * @param array<array-key, mixed> $config
+     */
+    public function getConfiguration(array $config, ContainerBuilder $container): ConfigurationInterface
+    {
+        return new CoreConfiguration();
     }
 
     /**
